@@ -2,7 +2,11 @@
 
 
 
-CareerScope is a job-market analytics and resume analysis platform that helps users understand hiring trends and evaluate their resumes against different job roles.
+\*\*Understand the job market. Improve your career readiness.\*\*
+
+
+
+CareerScope is a job-market analytics and resume analysis platform that helps users explore hiring trends, evaluate their resumes, identify skill gaps, and discover potential career paths.
 
 
 
@@ -10,17 +14,17 @@ CareerScope is a job-market analytics and resume analysis platform that helps us
 
 
 
-\- \*\*Market Dashboard:\*\* Explore job demand, location trends, and in-demand skills.
+\- \*\*Market Dashboard:\*\* Explore job demand, location trends, hiring patterns, and in-demand skills.
 
-\- \*\*Resume Analysis:\*\* Upload a PDF resume and receive a match score.
+\- \*\*Resume Analysis:\*\* Upload a PDF resume and receive a role-based match score.
 
-\- \*\*Skill Gap Analysis:\*\* Identify matched and missing skills.
+\- \*\*Skill Gap Analysis:\*\* Identify matching skills and skills that need improvement.
 
-\- \*\*Role Recommendations:\*\* Discover potential role fits based on your resume.
+\- \*\*Role Recommendations:\*\* Discover potential job roles based on your resume.
 
-\- \*\*Job Description Matching:\*\* Compare your resume with a pasted job description.
+\- \*\*Job Description Matching:\*\* Compare your resume against a pasted job description.
 
-\- \*\*AI Career Coach:\*\* Get resume improvement suggestions and project ideas.
+\- \*\*AI Career Coach:\*\* Get resume improvement suggestions, bullet-point rewrites, and project ideas.
 
 
 
@@ -28,15 +32,19 @@ CareerScope is a job-market analytics and resume analysis platform that helps us
 
 
 
-\- \*\*Frontend:\*\* React, Vite, React Router, Recharts, Tailwind CSS
+| Category | Technologies |
 
-\- \*\*Backend:\*\* Python, Flask, Flask-CORS
+|---|---|
 
-\- \*\*Database:\*\* MySQL
+| Frontend | React, Vite, React Router, Recharts, Tailwind CSS |
 
-\- \*\*Matching:\*\* TF-IDF, cosine similarity, skill extraction
+| Backend | Python, Flask, Flask-CORS |
 
-\- \*\*AI Integration:\*\* LLM API integration
+| Database | MySQL |
+
+| Matching | TF-IDF, Cosine Similarity, Skill Extraction |
+
+| AI Integration | LLM API Integration |
 
 
 
@@ -44,15 +52,65 @@ CareerScope is a job-market analytics and resume analysis platform that helps us
 
 
 
-Uses approximately 123,842 job postings for market analytics and resume matching.
+CareerScope uses approximately \*\*123,842 job postings\*\* for job-market analytics and resume matching.
 
 
 
-\## Project Status
+The dataset supports insights into job demand, locations, roles, and in-demand skills.
 
 
 
-Core frontend, backend, database integration, and resume analysis features are implemented. Performance improvements and further enhancements are ongoing.
+\## Project Structure
+
+
+
+```text
+
+CareerScope/
+
+├── backend/
+
+│   ├── app/
+
+│   │   ├── routes/
+
+│   │   └── services/
+
+│   ├── data/
+
+│   ├── evaluation/
+
+│   ├── pipeline/
+
+│   ├── tests/
+
+│   ├── requirements.txt
+
+│   └── run.py
+
+│
+
+├── frontend/
+
+│   ├── public/
+
+│   ├── src/
+
+│   │   ├── components/
+
+│   │   └── pages/
+
+│   ├── package.json
+
+│   └── vite.config.js
+
+│
+
+├── .gitignore
+
+└── README.md
+
+```
 
 
 
@@ -60,11 +118,83 @@ Core frontend, backend, database integration, and resume analysis features are i
 
 
 
-The project contains separate `backend` and `frontend` applications.
+The project contains separate backend and frontend applications.
 
 
 
-Configure the required environment variables, set up MySQL, install dependencies, and start both applications.
+\### Prerequisites
+
+\- Python
+
+\- Node.js and npm
+
+\- MySQL
+
+
+
+\### Backend Setup
+
+
+
+```powershell
+
+cd backend
+
+python -m venv venv
+
+.\\venv\\Scripts\\Activate.ps1
+
+pip install -r requirements.txt
+
+```
+
+
+
+Configure your environment variables and MySQL database, then start Flask:
+
+
+
+```powershell
+
+python run.py
+
+```
+
+
+
+\### Frontend Setup
+
+
+
+Open another terminal:
+
+
+
+```powershell
+
+cd frontend
+
+npm install
+
+npm run dev
+
+```
+
+
+
+Open the local frontend URL displayed by Vite in your terminal.
+
+
+
+\## Project Status
+
+
+
+Core frontend, backend, database integration, market analytics, and resume analysis features are implemented.
+
+
+
+Performance improvements and further enhancements are ongoing.
 
 
 
