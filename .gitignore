@@ -1,0 +1,30 @@
+# Python
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Frontend
+node_modules/
+dist/
+.vite/
+coverage/
+
+# Generated data
+data/*.csv
+evaluation/data/
+
+# Logs and OS files
+*.log
+.DS_Store
+Thumbs.db
+
+# Raw job-market datasets
+backend/data/*.csv
+backend/data/**/*.csv

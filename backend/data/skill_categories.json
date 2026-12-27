@@ -1,0 +1,8 @@
+﻿{
+  "Languages": ["Python", "Java", "JavaScript", "TypeScript", "C++", "C#", "Go", "Rust", "PHP", "Kotlin", "Scala", "Ruby", "R", "Bash"],
+  "Databases": ["SQL", "NoSQL", "MySQL", "PostgreSQL", "MongoDB", "SQLite", "Redis", "Oracle", "SQL Server", "Elasticsearch", "Cassandra", "DynamoDB", "Snowflake"],
+  "Frameworks & APIs": ["React", "Angular", "Vue.js", "Next.js", "Node.js", "Express.js", "HTML", "CSS", "Tailwind CSS", "Bootstrap", "Flask", "Django", "FastAPI", "Spring Boot", "Spring", ".NET", "REST APIs", "GraphQL", "Microservices", "JWT", "OAuth"],
+  "Cloud & DevOps": ["AWS", "Azure", "GCP", "Docker", "Kubernetes", "Terraform", "Jenkins", "CI/CD", "Linux", "Ansible", "Prometheus", "Grafana", "Nginx"],
+  "Data & AI": ["pandas", "NumPy", "scikit-learn", "TensorFlow", "PyTorch", "Spark", "Hadoop", "Airflow", "Kafka", "ETL", "Tableau", "Power BI", "Excel", "Machine Learning", "Deep Learning", "NLP", "Generative AI", "LLMs", "LangChain", "RAG", "Prompt Engineering", "OpenAI API", "Hugging Face", "Vector Databases"],
+  "Tools & Practices": ["Git", "GitHub", "Data Structures", "OOP", "System Design", "Testing", "Agile", "Jira", "Postman"]
+}

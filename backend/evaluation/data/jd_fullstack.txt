@@ -1,0 +1,7 @@
+﻿Full Stack Developer
+
+We are looking for a Full Stack Developer with experience in React, JavaScript, Node.js, Express, MongoDB, HTML, CSS, REST APIs and Git.
+
+The candidate should understand frontend development, backend APIs, database integration, authentication and application development.
+
+Experience building full-stack web applications is preferred.

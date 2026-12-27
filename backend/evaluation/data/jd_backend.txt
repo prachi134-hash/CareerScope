@@ -1,0 +1,7 @@
+﻿Backend Developer
+
+We are looking for a Backend Developer with experience in Python, Java, Flask, REST APIs, SQL, MySQL, databases, authentication, JWT, API development and Git.
+
+The candidate should understand backend architecture, server-side programming, database design, API integration and software development fundamentals.
+
+Experience building backend projects and working with databases is preferred.

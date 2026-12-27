@@ -1,0 +1,19 @@
+﻿Sample Candidate
+github.com/sample-candidate · linkedin.com/in/sample-candidate
+Final-year B.Tech student, Computer Science
+
+PROJECTS
+Job Data Tracker
+- Built a Flask REST API with MySQL that stores and filters job postings.
+- Added JWT login, pagination and input validation.
+Campus Notes Portal
+- Worked on a full-stack MERN app using React, Node.js, Express and MongoDB.
+- Students upload and search notes.
+Expense Splitter
+- Made a Python and SQL tool that calculates group balances and settlements.
+
+SKILLS
+Python, Java (data structures), SQL, MySQL, Flask, React, Node.js, MongoDB, REST APIs, HTML, CSS, Git, GitHub
+
+EDUCATION
+B.Tech in Computer Science, expected 2027

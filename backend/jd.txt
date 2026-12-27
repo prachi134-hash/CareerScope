@@ -1,0 +1,9 @@
+﻿Backend Developer
+
+We are looking for a Backend Developer with Java, Python, SQL, MySQL, Flask, REST APIs, Node.js, AWS, Docker and Git.
+
+Responsibilities:
+- Build and maintain backend REST APIs.
+- Work with relational databases and optimize SQL queries.
+- Write unit tests and collaborate with Agile teams.
+- Deploy applications using cloud services.
