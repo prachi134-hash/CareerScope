@@ -14,17 +14,17 @@ CareerScope is a job-market analytics and resume analysis platform that helps us
 
 
 
-\- \*\*Market Dashboard:\*\* Explore job demand, location trends, hiring patterns, and in-demand skills.
+\- \*\*Market Dashboard:\*\* Explore job demand, location trends, and in-demand skills.
 
-\- \*\*Resume Analysis:\*\* Upload a PDF resume and receive a role-based match score.
+\- \*\*Resume Analysis:\*\* Upload a PDF resume and receive a match score.
 
-\- \*\*Skill Gap Analysis:\*\* Identify matching skills and skills that need improvement.
+\- \*\*Skill Gap Analysis:\*\* Identify matched and missing skills.
 
-\- \*\*Role Recommendations:\*\* Discover potential job roles based on your resume.
+\- \*\*Role Recommendations:\*\* Discover potential roles based on your resume.
 
-\- \*\*Job Description Matching:\*\* Compare your resume against a pasted job description.
+\- \*\*Job Description Matching:\*\* Compare your resume with a pasted job description.
 
-\- \*\*AI Career Coach:\*\* Get resume improvement suggestions, bullet-point rewrites, and project ideas.
+\- \*\*AI Career Coach:\*\* Get resume improvement suggestions and project ideas.
 
 
 
@@ -32,19 +32,15 @@ CareerScope is a job-market analytics and resume analysis platform that helps us
 
 
 
-| Category | Technologies |
+\- \*\*Frontend:\*\* React, Vite, React Router, Recharts, Tailwind CSS
 
-|---|---|
+\- \*\*Backend:\*\* Python, Flask, Flask-CORS
 
-| Frontend | React, Vite, React Router, Recharts, Tailwind CSS |
+\- \*\*Database:\*\* MySQL
 
-| Backend | Python, Flask, Flask-CORS |
+\- \*\*Matching:\*\* TF-IDF, Cosine Similarity, Skill Extraction
 
-| Database | MySQL |
-
-| Matching | TF-IDF, Cosine Similarity, Skill Extraction |
-
-| AI Integration | LLM API Integration |
+\- \*\*AI Integration:\*\* LLM API Integration
 
 
 
@@ -52,137 +48,7 @@ CareerScope is a job-market analytics and resume analysis platform that helps us
 
 
 
-CareerScope uses approximately \*\*123,842 job postings\*\* for job-market analytics and resume matching.
-
-
-
-The dataset supports insights into job demand, locations, roles, and in-demand skills.
-
-
-
-\## Project Structure
-
-
-
-```text
-
-CareerScope/
-
-├── backend/
-
-│   ├── app/
-
-│   │   ├── routes/
-
-│   │   └── services/
-
-│   ├── data/
-
-│   ├── evaluation/
-
-│   ├── pipeline/
-
-│   ├── tests/
-
-│   ├── requirements.txt
-
-│   └── run.py
-
-│
-
-├── frontend/
-
-│   ├── public/
-
-│   ├── src/
-
-│   │   ├── components/
-
-│   │   └── pages/
-
-│   ├── package.json
-
-│   └── vite.config.js
-
-│
-
-├── .gitignore
-
-└── README.md
-
-```
-
-
-
-\## Run Locally
-
-
-
-The project contains separate backend and frontend applications.
-
-
-
-\### Prerequisites
-
-\- Python
-
-\- Node.js and npm
-
-\- MySQL
-
-
-
-\### Backend Setup
-
-
-
-```powershell
-
-cd backend
-
-python -m venv venv
-
-.\\venv\\Scripts\\Activate.ps1
-
-pip install -r requirements.txt
-
-```
-
-
-
-Configure your environment variables and MySQL database, then start Flask:
-
-
-
-```powershell
-
-python run.py
-
-```
-
-
-
-\### Frontend Setup
-
-
-
-Open another terminal:
-
-
-
-```powershell
-
-cd frontend
-
-npm install
-
-npm run dev
-
-```
-
-
-
-Open the local frontend URL displayed by Vite in your terminal.
+Uses approximately \*\*123,842 job postings\*\* for market analytics and resume matching.
 
 
 
@@ -190,11 +56,19 @@ Open the local frontend URL displayed by Vite in your terminal.
 
 
 
-Core frontend, backend, database integration, market analytics, and resume analysis features are implemented.
+Core frontend, backend, database integration, and resume analysis features are implemented. Performance improvements and further enhancements are ongoing.
 
 
 
-Performance improvements and further enhancements are ongoing.
+\## Run Locally
+
+
+
+The project contains separate `backend` and `frontend` applications.
+
+
+
+Configure the required environment variables, set up MySQL, install dependencies, and start both applications.
 
 
 
