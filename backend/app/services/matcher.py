@@ -1,3 +1,4 @@
+
 import math
 
 import numpy as np
@@ -29,11 +30,14 @@ def fit_label(score):
 
 
 def list_roles():
-    return sorted(r["role_category"] for r in fetch_all("SELECT DISTINCT role_category FROM jobs"))
+    global _roles
+    if _roles is None:
+        _roles = sorted(r["role_category"] for r in fetch_all("SELECT DISTINCT role_category FROM jobs"))
+    return list(_roles)
 
 
 # ---------- skills the market requires ----------
-def role_requirements(role):
+def _compute_requirements(role):
     """Return (number of jobs for the role, its most demanded skills with percent)."""
     total = fetch_all("SELECT COUNT(*) AS n FROM jobs WHERE role_category = %s", (role,))[0]["n"]
     if total == 0:
@@ -43,8 +47,8 @@ def role_requirements(role):
         """
         SELECT s.name AS skill, COUNT(*) AS job_count
         FROM jobs j
-        JOIN job_skills js ON js.job_id = j.id
-        JOIN skills s ON s.id = js.skill_id
+        STRAIGHT_JOIN job_skills js ON js.job_id = j.id
+        STRAIGHT_JOIN skills s ON s.id = js.skill_id
         WHERE j.role_category = %s
         GROUP BY s.id, s.name
         HAVING COUNT(*) >= %s
@@ -56,6 +60,14 @@ def role_requirements(role):
     for r in rows:
         r["percent"] = round(100 * r["job_count"] / total, 1)
     return total, rows
+
+
+def role_requirements(role):
+    """Cached per data version. Returns copies, so callers cannot change the cache."""
+    if role not in _requirements:
+        _requirements[role] = _compute_requirements(role)
+    total, required = _requirements[role]
+    return total, [dict(r) for r in required]
 
 
 def market_demand(skill_names):
@@ -91,12 +103,18 @@ _models = {}            # key -> (fitted vectorizer, matrix of job vectors)
 _data_version = None    # id of the latest successful pipeline run we built the models from
 
 
+_requirements = {}   # role -> (number of jobs, required skills), valid for one data version
+_roles = None        # cached list of role names, valid for one data version
+
+
 def _refresh_if_stale():
-    """Drop cached models when the pipeline has loaded new data."""
-    global _data_version
+    """Drop cached results when the pipeline has loaded new data."""
+    global _data_version, _roles
     v = fetch_all("SELECT COALESCE(MAX(id), 0) AS v FROM pipeline_runs WHERE status = 'success'")[0]["v"]
     if v != _data_version:
         _models.clear()
+        _requirements.clear()
+        _roles = None
         _data_version = v
 
 
@@ -106,7 +124,6 @@ def _fit(docs):
 
 
 def _role_model(role):
-    _refresh_if_stale()
     if role not in _models:
         rows = fetch_all(
             "SELECT description FROM jobs WHERE role_category = %s AND description IS NOT NULL "
@@ -121,7 +138,6 @@ def _role_model(role):
 
 def _global_model():
     """A model fitted on a spread of postings from every role (CRC32 gives a stable pseudo-random order)."""
-    _refresh_if_stale()
     if "__all__" not in _models:
         rows = fetch_all(
             "SELECT description FROM jobs WHERE description IS NOT NULL ORDER BY CRC32(id) LIMIT %s",
@@ -185,6 +201,7 @@ def score_role(resume_text, resume_skills, role):
 
 def analyze(resume_text, role):
     """Score the resume against one role, and against every role to rank the best fits."""
+    _refresh_if_stale()
     resume_skills = extract_skills(resume_text)
     scored = {r: score_role(resume_text, resume_skills, r) for r in list_roles()}
     fits = sorted(
@@ -198,6 +215,7 @@ def analyze(resume_text, role):
 
 def jd_components(resume_text, jd_text):
     """Everything needed to score a resume against one pasted job description."""
+    _refresh_if_stale()
     jd_text = jd_text[:MAX_JD_CHARS]
     resume_skills = extract_skills(resume_text)
     jd_skills = extract_skills(jd_text)
@@ -224,3 +242,12 @@ def analyze_jd(resume_text, jd_text):
         "missing_skills": missing,
         "role_fits": [],
     }
+
+
+def warm_up():
+    """Build every cached model and requirement list now, so the first visitor does not wait."""
+    _refresh_if_stale()
+    for role in list_roles():
+        role_requirements(role)
+        _role_model(role)
+    _global_model()
