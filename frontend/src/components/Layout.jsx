@@ -1,9 +1,7 @@
-﻿import { NavLink, Outlet } from "react-router-dom";
+import { NavLink, Outlet } from "react-router-dom";
 import { useFetch } from "../hooks";
 import { windowLabel } from "../lib/format";
-
-export const GITHUB =
-  import.meta.env.VITE_GITHUB_URL || "https://github.com";
+import { GITHUB } from "../lib/config";
 
 const links = [
   { to: "/", label: "Dashboard", end: true },

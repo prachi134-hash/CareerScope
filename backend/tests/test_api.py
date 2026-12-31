@@ -9,7 +9,9 @@ def client():
 
 
 def test_health(client):
-    assert client.get("/api/health").get_json() == {"status": "ok"}
+    response = client.get("/api/health")
+    assert response.status_code == 200
+    assert response.get_json() == {"status": "ok", "database": "connected"}
 
 
 def test_accounts_and_tracker_are_gone(client):

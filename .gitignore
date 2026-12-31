@@ -34,3 +34,16 @@ backend/profile_after_B.txt
 
 # One-time development patch script
 backend/tools/patch_matcher_cache.py
+
+# Local database backups - never commit database contents
+backend/careerscope_full_backup.sql
+backend/careerscope_schema.sql
+
+# Local performance profiling outputs
+backend/dashboard_before.txt
+backend/dashboard_after.txt
+backend/http_before.json
+backend/http_after.json
+backend/profile_after_A.txt
+backend/profile_final.txt
+backend/tools/snapshots/

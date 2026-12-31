@@ -1,4 +1,4 @@
-﻿import { Fragment } from "react";
+import { Fragment } from "react";
 import {
   Area,
   AreaChart,
@@ -50,19 +50,22 @@ export function Donut({ items }) {
   const total = items.reduce((s, i) => s + i.value, 0) || 1;
   const r = 54;
   const C = 2 * Math.PI * r;
-  let offset = 0;
-
-  const segs = items.map((it, i) => {
+  const segs = items.reduce((result, it, i) => {
+    const offset = result.length > 0
+      ? result[result.length - 1].offset + result[result.length - 1].len
+      : 0;
     const len = (it.value / total) * C;
-    const seg = {
-      ...it,
-      color: PALETTE[i % PALETTE.length],
-      len,
-      offset,
-    };
-    offset += len;
-    return seg;
-  });
+
+    return [
+      ...result,
+      {
+        ...it,
+        color: PALETTE[i % PALETTE.length],
+        len,
+        offset,
+      },
+    ];
+  }, []);
 
   return (
     <div className="flex flex-col items-center gap-6 sm:flex-row">

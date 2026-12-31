@@ -5,6 +5,7 @@ from flask import Blueprint, abort, jsonify, request
 from app.db import fetch_all
 from app.services import market_stats as stats
 from app.services.insights import get_insight
+from app.services.response_cache import cached_json
 
 bp = Blueprint("market", __name__, url_prefix="/api/market")
 
@@ -38,6 +39,7 @@ def get_limit(default=15):
 
 
 @bp.get("/summary")
+@cached_json
 def summary():
     totals = fetch_all(
         "SELECT COUNT(*) AS n, COUNT(DISTINCT city) AS locations, "
@@ -61,25 +63,42 @@ def summary():
 
 
 @bp.get("/skills")
+@cached_json
 def top_skills():
     where, params = build_filters(request.args)
+
     total = fetch_all(
         f"SELECT COUNT(*) AS n FROM jobs j WHERE {where}", params
     )[0]["n"]
 
-    rows = fetch_all(
-        f"""
-        SELECT s.name AS skill, COUNT(*) AS job_count
-        FROM jobs j
-        JOIN job_skills js ON js.job_id = j.id
-        JOIN skills s ON s.id = js.skill_id
-        WHERE {where}
-        GROUP BY s.id, s.name
-        ORDER BY job_count DESC, s.name
-        LIMIT %s
-        """,
-        params + [get_limit(8)],
-    )
+    has_filters = any(request.args.get(k) for k in ("role", "from", "to"))
+
+    if has_filters:
+        rows = fetch_all(
+            f"""
+            SELECT s.name AS skill, COUNT(*) AS job_count
+            FROM jobs j
+            JOIN job_skills js ON js.job_id = j.id
+            JOIN skills s ON s.id = js.skill_id
+            WHERE {where}
+            GROUP BY s.id, s.name
+            ORDER BY job_count DESC, s.name
+            LIMIT %s
+            """,
+            params + [get_limit(8)],
+        )
+    else:
+        rows = fetch_all(
+            """
+            SELECT s.name AS skill, COUNT(*) AS job_count
+            FROM job_skills js
+            JOIN skills s ON s.id = js.skill_id
+            GROUP BY s.id, s.name
+            ORDER BY job_count DESC, s.name
+            LIMIT %s
+            """,
+            [get_limit(8)],
+        )
 
     for r in rows:
         r["percent"] = round(100 * r["job_count"] / total, 1) if total else 0
@@ -87,8 +106,8 @@ def top_skills():
     return jsonify(total_jobs=total, skills=rows)
 
 
-
 @bp.get("/cities")
+@cached_json
 def top_cities():
     where, params = build_filters(request.args)
 
@@ -121,6 +140,7 @@ def top_cities():
 
 
 @bp.get("/companies")
+@cached_json
 def top_companies():
     where, params = build_filters(request.args)
 
@@ -140,6 +160,7 @@ def top_companies():
 
 
 @bp.get("/roles")
+@cached_json
 def roles():
     where, params = build_filters(request.args)
 
@@ -158,6 +179,7 @@ def roles():
 
 
 @bp.get("/role-skill-matrix")
+@cached_json
 def role_skill_matrix():
     """For the heatmap: the biggest roles against the most common skills,
     as % of each role's postings."""
@@ -213,11 +235,13 @@ def role_skill_matrix():
 
 
 @bp.get("/daily")
+@cached_json
 def daily():
     return jsonify(days=stats.daily(request.args.get("role") or None))
 
 
 @bp.get("/weekday")
+@cached_json
 def weekday():
     return jsonify(
         weekdays=stats.weekday_average(
@@ -227,10 +251,13 @@ def weekday():
 
 
 @bp.get("/skill-pairs")
+@cached_json
 def skill_pairs():
     return jsonify(stats.skill_pairs(request.args.get("role") or None))
 
 
 @bp.get("/insight")
+@cached_json
 def insight():
-    return jsonify(get_insight())
+    role = request.args.get("role") or None
+    return jsonify(get_insight(role))

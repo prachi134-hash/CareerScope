@@ -69,6 +69,57 @@ def role_requirements(role):
     total, required = _requirements[role]
     return total, [dict(r) for r in required]
 
+def _load_all_requirements():
+    """Load requirements for all roles using two grouped database queries."""
+    missing_roles = [role for role in list_roles() if role not in _requirements]
+    if not missing_roles:
+        return
+
+    totals = fetch_all(
+        """
+        SELECT role_category, COUNT(*) AS total
+        FROM jobs
+        GROUP BY role_category
+        """
+    )
+
+    skill_rows = fetch_all(
+        """
+        SELECT j.role_category, s.name AS skill, COUNT(*) AS job_count
+        FROM jobs j
+        STRAIGHT_JOIN job_skills js ON js.job_id = j.id
+        STRAIGHT_JOIN skills s ON s.id = js.skill_id
+        GROUP BY j.role_category, s.id, s.name
+        """
+    )
+
+    totals_by_role = {r["role_category"]: r["total"] for r in totals}
+    skills_by_role = {}
+
+    for row in skill_rows:
+        skills_by_role.setdefault(row["role_category"], []).append(row)
+
+    for role in missing_roles:
+        total = totals_by_role.get(role, 0)
+
+        if total == 0:
+            _requirements[role] = (0, [])
+            continue
+
+        min_jobs = max(1, math.ceil(total * MIN_PERCENT / 100))
+        rows = [
+            {
+                "skill": r["skill"],
+                "job_count": r["job_count"],
+                "percent": round(100 * r["job_count"] / total, 1),
+            }
+            for r in skills_by_role.get(role, [])
+            if r["job_count"] >= min_jobs
+        ]
+
+        rows.sort(key=lambda r: (-r["job_count"], r["skill"]))
+        _requirements[role] = (total, rows[:MAX_REQUIRED])
+
 
 def market_demand(skill_names):
     """Percent of ALL postings that mention each skill (used for pasted job descriptions)."""
@@ -202,6 +253,7 @@ def score_role(resume_text, resume_skills, role):
 def analyze(resume_text, role):
     """Score the resume against one role, and against every role to rank the best fits."""
     _refresh_if_stale()
+    _load_all_requirements()
     resume_skills = extract_skills(resume_text)
     scored = {r: score_role(resume_text, resume_skills, r) for r in list_roles()}
     fits = sorted(

@@ -18,35 +18,143 @@ class LLMRateLimited(LLMError):
 
 # ---------- Provider: mock ----------
 def _mock(prompt, timeout):
+    import json
+    import re
+
+    # Market Insights mock response.
+    if "job-market analytics dashboard" in prompt:
+        skills = re.findall(
+            r"- (.+?) appears in (\d+(?:\.\d+)?)% of postings\.",
+            prompt,
+        )
+        city = re.search(
+            r"- (.+?) has (\d+(?:\.\d+)?)% of postings\.",
+            prompt,
+        )
+
+        parts = []
+        if len(skills) >= 2:
+            parts.append(
+                f"{skills[0][0]} and {skills[1][0]} appear in "
+                f"{skills[0][1]}% and {skills[1][1]}% of postings"
+            )
+        elif skills:
+            parts.append(
+                f"{skills[0][0]} appears in {skills[0][1]}% of postings"
+            )
+
+        if city:
+            parts.append(
+                f"{city[1]} has the largest share of postings "
+                f"({city[2]}%)"
+            )
+
+        return json.dumps({"insight": "; ".join(parts) + "."})
+
+    resume_match = re.search(r"<resume>\s*(.*?)\s*</resume>", prompt, re.S)
+    resume = resume_match.group(1).strip() if resume_match else ""
+
+    matched_match = re.search(
+        r"Skills matching this target:\s*(.*)",
+        prompt
+    )
+    matched = [
+        item.strip() for item in matched_match.group(1).split(",")
+        if item.strip() and item.strip().lower() != "none"
+    ] if matched_match else []
+
+    strengths = [
+        {
+            "title": f"Relevant experience with {skill}",
+            "detail": f"Your resume lists {skill} among your technical skills."
+        }
+        for skill in matched[:3]
+    ]
+
+    lines = [line.strip() for line in resume.splitlines()]
+    project_start = next(
+        (i for i, line in enumerate(lines) if line.lower() == "projects"),
+        None
+    )
+
+    project_lines = []
+    if project_start is not None:
+        for line in lines[project_start + 1:]:
+            if line.lower() in {
+                "work", "work experience", "education", "educations",
+                "certifications", "technical skills", "skills"
+            }:
+                break
+            if line:
+                project_lines.append(line)
+
+    ignored_tech = re.compile(
+        r"\b(react|javascript|node|express|mongodb|mysql|python|"
+        r"flask|java|html|css|sqlite|sql|github)\b",
+        re.I
+    )
+
+    projects = []
+    for line in project_lines:
+        if (
+            3 <= len(line) <= 85
+            and "," not in line
+            and not line.endswith((".", ":", ";"))
+            and not ignored_tech.search(line)
+            and line not in projects
+        ):
+            projects.append(line)
+
+    project_text = "\n".join(project_lines)
+    sentences = re.split(r"(?<=[.!?])\s+|\n+", project_text)
+
+    replacements = {
+        "developed": "Implemented",
+        "built": "Implemented",
+        "designed": "Created",
+        "integrated": "Connected",
+        "worked": "Contributed",
+        "created": "Developed",
+        "made": "Developed",
+    }
+
+    rewrites = []
+    for sentence in sentences:
+        sentence = sentence.strip()
+        if len(sentence) < 35 or len(rewrites) >= 3:
+            continue
+
+        match = re.match(
+            r"^(Developed|Built|Designed|Integrated|Worked|Created|Made)\b",
+            sentence,
+            re.I
+        )
+        if not match:
+            continue
+
+        improved = replacements[match.group(1).lower()] + sentence[match.end():]
+        rewrites.append({
+            "original": sentence,
+            "improved": improved
+        })
+
+    project_ideas = [
+        {
+            "project": project,
+            "actions": [
+                "Add automated tests for the main user flows.",
+                "Document the setup and important features in the README."
+            ]
+        }
+        for project in projects[:3]
+    ]
+
     return json.dumps({
-        "strengths": [
-            {"title": "Your backend stack matches the role",
-             "detail": "Python, Flask, MySQL and REST APIs appear in most backend postings."},
-            {"title": "You show full-stack range",
-             "detail": "React, Node.js and MongoDB also support full-stack roles."},
-            {"title": "You use a standard workflow",
-             "detail": "Git and GitHub show normal team practice."},
-        ],
-        "bullet_rewrites": [
-            {"original": "Built a Flask REST API with MySQL that stores and filters job postings",
-             "improved": "Built a Flask REST API with MySQL that stores and filters [X] job postings, with pagination and input validation"},
-            {"original": "Worked on a full-stack MERN app using React, Node.js, Express and MongoDB",
-             "improved": "Built a full-stack MERN app with React, Node.js, Express and MongoDB, supporting [X] uploads and search"},
-            {"original": "Made a Python and SQL tool that calculates group balances and settlements",
-             "improved": "Developed a Python and SQL tool that settles group balances in [X] fewer transfers"},
-        ],
-        "project_ideas": [
-            {"project": "Job Data Tracker",
-             "actions": ["Containerize it with Docker and add tests that run on every push.", "Deploy it and put the live link on your resume."]},
-            {"project": "Campus Notes Portal",
-             "actions": ["Deploy it on AWS and name the service you used.", "Add pagination and an index on the search field."]},
-            {"project": "Expense Splitter",
-             "actions": ["Add unit tests for the settlement logic.", "Explain the algorithm in the README."]},
-        ],
+        "strengths": strengths,
+        "bullet_rewrites": rewrites,
+        "project_ideas": project_ideas
     })
 
-
-# ---------- Provider: Gemini ----------
 def _gemini(prompt, timeout):
     key = os.getenv("GEMINI_API_KEY")
     model = os.getenv("GEMINI_MODEL")
@@ -81,6 +189,11 @@ def _gemini(prompt, timeout):
 
     if resp.status_code == 429:
         raise LLMRateLimited("Gemini rate limit reached")
+
+    if resp.status_code in (500, 502, 503, 504):
+        raise LLMError(
+            f"Gemini temporarily unavailable (HTTP {resp.status_code})"
+        )
 
     try:
         resp.raise_for_status()
@@ -158,9 +271,9 @@ PROVIDERS = {
 }
 
 
-# ---------- Public function ----------
-def generate_json(prompt, timeout=30):
-    """Try providers in the configured order until one succeeds."""
+# ---------- Public functions ----------
+def generate_json_with_provider(prompt, timeout=20):
+    """Try providers in order and return content with the provider name."""
 
     names = [
         name.strip()
@@ -178,9 +291,16 @@ def generate_json(prompt, timeout=30):
             continue
 
         try:
-            return func(prompt, timeout)
+            return func(prompt, timeout), name
 
         except LLMError as e:
             last_error = e
 
     raise last_error or LLMError("No LLM provider configured")
+
+
+def generate_json(prompt, timeout=20):
+    """Preserve the original return format."""
+
+    content, _ = generate_json_with_provider(prompt, timeout)
+    return content

@@ -1,4 +1,4 @@
-import json
+﻿import json
 
 import pytest
 
@@ -19,7 +19,7 @@ GOOD = {
     "strengths": [{"title": "Solid backend stack", "detail": "Python, Flask and MySQL match what this role asks for."}],
     "bullet_rewrites": [{
         "original": "Built a Flask REST API with MySQL that stores and filters job postings",
-        "improved": "Built a Flask REST API with MySQL that stores and filters [X] job postings, with indexed queries",
+        "improved": "Implemented a Flask REST API with MySQL that stores and filters job postings",
     }],
     "project_ideas": [{"project": "Job Data Tracker", "actions": ["Containerize it with Docker.", "Deploy it and add the live link."]}],
 }
@@ -137,3 +137,57 @@ def test_unknown_provider_raises(monkeypatch):
     monkeypatch.setenv("LLM_PROVIDERS", "nonexistent")
     with pytest.raises(LLMError):
         llm_client.generate_json("hi")
+
+def test_rewrite_with_unsupported_performance_claim_is_dropped():
+    data = with_rewrite(
+        "Built a Flask REST API with MySQL that stores and filters job postings",
+        "Engineered a scalable Flask REST API with MySQL that stores and filters job postings"
+    )
+    assert validate(data, RESUME, SKILLS, MISSING)["bullet_rewrites"] == []
+
+
+def test_rewrite_with_invented_metric_placeholder_is_dropped():
+    data = with_rewrite(
+        "Built a Flask REST API with MySQL that stores and filters job postings",
+        "Developed a Flask REST API with MySQL that stores and filters [X] job postings"
+    )
+    assert validate(data, RESUME, SKILLS, MISSING)["bullet_rewrites"] == []
+
+
+def test_rewrite_with_supported_action_verb_is_accepted():
+    data = with_rewrite(
+        "Built a Flask REST API with MySQL that stores and filters job postings",
+        "Developed a Flask REST API with MySQL that stores and filters job postings"
+    )
+    assert len(validate(data, RESUME, SKILLS, MISSING)["bullet_rewrites"]) == 1
+
+
+
+def test_valid_coaching_is_kept_when_no_bullet_rewrites_pass(monkeypatch):
+    data = {
+        **GOOD,
+        "bullet_rewrites": [{
+            "original": "Built a rocket",
+            "improved": "Built a rocket with 5000 engines"
+        }]
+    }
+
+    ai_coach._cache.clear()
+    monkeypatch.setattr(
+        ai_coach,
+        "generate_json",
+        lambda prompt: json.dumps(data)
+    )
+
+    out = get_coach(
+        "Backend Developer",
+        ["Python"],
+        MISSING_ITEMS,
+        RESUME,
+        SKILLS
+    )
+
+    assert out["source"] == "ai"
+    assert len(out["strengths"]) > 0
+    assert out["bullet_rewrites"] == []
+    assert len(out["project_ideas"]) > 0

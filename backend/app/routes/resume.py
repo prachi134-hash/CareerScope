@@ -7,6 +7,7 @@ from app.services.limits import (
     AI_DAILY_GLOBAL,
     AI_DAILY_PER_VISITOR,
     ANALYZE_DAILY_PER_VISITOR,
+    ai_metering_enabled,
     try_consume,
     visitor_key,
 )
@@ -21,14 +22,15 @@ MIN_JD_CHARS = 100
 SAMPLE_PATH = Path(__file__).resolve().parents[2] / "data" / "sample_resume.txt"
 
 
-def get_resume_text():
-    """Resume text from the built-in sample, or from an uploaded PDF (read in memory, never saved)."""
+def validate_resume_upload():
+    """Validate the sample selection or uploaded PDF without parsing it."""
     if request.form.get("sample") == "1":
-        return SAMPLE_PATH.read_text(encoding="utf-8")
+        return None
 
     file = request.files.get("resume")
     if file is None or file.filename == "":
         abort(400, description="Upload a PDF in the 'resume' field, or use the sample resume.")
+
     if not file.filename.lower().endswith(".pdf"):
         abort(400, description="Only PDF files are supported.")
 
@@ -38,6 +40,14 @@ def get_resume_text():
     if header != b"%PDF-":
         abort(400, description="This file is not a valid PDF.")
 
+    return file
+
+
+def get_resume_text(file):
+    """Read the built-in sample or extract text from a validated PDF."""
+    if file is None:
+        return SAMPLE_PATH.read_text(encoding="utf-8")
+
     try:
         return extract_text(file.stream)
     except ResumeError as e:
@@ -45,7 +55,6 @@ def get_resume_text():
     except Exception:
         current_app.logger.exception("PDF parsing failed")
         abort(422, description="Could not read this PDF.")
-
 
 @bp.post("/analyze")
 def analyze_resume():
@@ -66,13 +75,17 @@ def analyze_resume():
             description=f"Unknown role. Choose one of: {', '.join(list_roles())}",
         )
 
-    # 2. Get the resume text, then count this analysis against the visitor's daily limit
-    text = get_resume_text()
+    # 2. Validate the upload before consuming quota.
+    resume_file = validate_resume_upload()
 
+    # 3. Count every analysis, including sample analyses.
     if not try_consume(f"req:{visitor}", ANALYZE_DAILY_PER_VISITOR):
         abort(429, description="Daily analysis limit reached. Please try again tomorrow.")
 
-    # 3. Computed results
+    # 4. Extract text only after quota is consumed.
+    text = get_resume_text(resume_file)
+
+    # 5. Computed results
     if jd:
         result = analyze_jd(text, jd)
 
@@ -94,6 +107,8 @@ def analyze_resume():
     if request.form.get("coach", "1") != "0":
 
         def allow_ai():
+            if not ai_metering_enabled():
+                return True
             return (
                 try_consume(f"ai:{visitor}", AI_DAILY_PER_VISITOR)
                 and try_consume("ai:global", AI_DAILY_GLOBAL)

@@ -1,4 +1,5 @@
-﻿import { useState } from "react";
+
+import { useAppState } from "../useAppState";
 import { useOutletContext } from "react-router-dom";
 import { BarList, DailyChart, Donut, Heatmap, WeekdayChart } from "../components/charts";
 import { Chip, DataCard, PageTitle } from "../components/ui";
@@ -7,16 +8,18 @@ import { int, windowLabel } from "../lib/format";
 
 export default function Dashboard() {
   const { summary } = useOutletContext();
-  const [role, setRole] = useState("");
+  const { dashboardRole: role, setDashboardRole: setRole } = useAppState();
+
   const roles = useFetch("/api/market/roles");
-  const insight = useFetch("/api/market/insight");
   const q = role ? `?role=${encodeURIComponent(role)}` : "";
+  const insight = useFetch(`/api/market/insight${q}`);
 
   const counters = [
     ["Skills", summary?.skills_tracked],
     ["Locations", summary?.locations],
     ["Postings", summary?.total_jobs],
   ];
+
   const text = insight.data?.text;
 
   return (
@@ -27,9 +30,16 @@ export default function Dashboard() {
       >
         <div className="flex">
           {counters.map(([label, value], i) => (
-            <div key={label} className={`px-6 text-right ${i ? "border-l border-hair" : ""}`}>
-              <div className="font-mono text-[11px] uppercase tracking-wider text-muted">{label}</div>
-              <div className="font-display text-[34px] leading-[1.1]">{value == null ? "…" : int(value)}</div>
+            <div
+              key={label}
+              className={`px-6 text-right ${i ? "border-l border-hair" : ""}`}
+            >
+              <div className="font-mono text-[11px] uppercase tracking-wider text-muted">
+                {label}
+              </div>
+              <div className="font-display text-[34px] leading-[1.1]">
+                {value == null ? "-" : int(value)}
+              </div>
             </div>
           ))}
         </div>
@@ -37,7 +47,10 @@ export default function Dashboard() {
 
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <label className="flex items-center gap-3">
-          <span className="font-mono text-[11px] uppercase tracking-wider text-muted">Role</span>
+          <span className="font-mono text-[11px] uppercase tracking-wider text-muted">
+            Role
+          </span>
+
           <select
             value={role}
             onChange={(e) => setRole(e.target.value)}
@@ -45,28 +58,23 @@ export default function Dashboard() {
           >
             <option value="">All roles</option>
             {roles.data?.roles.map((r) => (
-              <option key={r.role} value={r.role}>{r.role}</option>
+              <option key={r.role} value={r.role}>
+                {r.role}
+              </option>
             ))}
           </select>
         </label>
 
         {summary?.posted_from && (
           <Chip className="uppercase">
-            Snapshot · {windowLabel(summary.posted_from, summary.posted_to)}
+            Snapshot: {windowLabel(summary.posted_from, summary.posted_to)}
           </Chip>
         )}
       </div>
 
       {text && (
-        <div className="mb-6 flex flex-wrap items-center gap-3 border border-hair bg-white px-5 py-3.5">
-          <b className="text-accent">✦</b>
-          <span>
-            {text}
-            {role && <span className="text-muted"> · all roles</span>}
-          </span>
-          <Chip className="ml-auto uppercase">
-            {insight.data.source === "ai" ? "AI · numbers checked" : "Computed from the data"}
-          </Chip>
+        <div className="mb-6 flex items-center gap-3 border border-hair bg-white px-5 py-3.5">
+          <span className="text-[14px] leading-relaxed">{text}</span>
         </div>
       )}
 
@@ -107,8 +115,14 @@ export default function Dashboard() {
                   className="grid grid-cols-[1fr_80px_60px] items-center gap-3 border-t border-hair py-2.5"
                 >
                   <span className="truncate">{c.city}</span>
-                  <span className="text-right font-mono">{int(c.job_count)}</span>
-                  <span className={`text-right font-mono ${i === 0 ? "text-accent" : "text-muted"}`}>
+                  <span className="text-right font-mono">
+                    {int(c.job_count)}
+                  </span>
+                  <span
+                    className={`text-right font-mono ${
+                      i === 0 ? "text-accent" : "text-muted"
+                    }`}
+                  >
                     {c.percent}%
                   </span>
                 </div>
@@ -126,7 +140,9 @@ export default function Dashboard() {
         >
           {(d) =>
             d.days.length < 2 ? (
-              <p className="text-sm text-muted">Not enough days of data.</p>
+              <p className="text-sm text-muted">
+                Not enough days of data.
+              </p>
             ) : (
               <DailyChart days={d.days} />
             )

@@ -66,42 +66,94 @@ def weekday_average(rows):
 
 
 def skill_pairs(role=None, pool=15, limit=6):
-    """The pairs of skills that most often appear in the same posting, among the `pool` most common skills."""
-    where, params = ("WHERE j.role_category = %s", [role]) if role else ("", [])
-    total = fetch_all(f"SELECT COUNT(*) AS n FROM jobs j {where}", params)[0]["n"]
-    top = fetch_all(
-        f"""
-        SELECT js.skill_id AS id, s.name AS name, COUNT(*) AS c
-        FROM jobs j
-        JOIN job_skills js ON js.job_id = j.id
-        JOIN skills s ON s.id = js.skill_id
-        {where}
-        GROUP BY js.skill_id, s.name
-        ORDER BY c DESC LIMIT %s
-        """,
-        params + [pool],
+    """The pairs of skills that most often appear in the same posting,
+    among the `pool` most common skills.
+    """
+    where, params = (
+        ("WHERE j.role_category = %s", [role])
+        if role else ("", [])
     )
+
+    total = fetch_all(
+        f"SELECT COUNT(*) AS n FROM jobs j {where}",
+        params
+    )[0]["n"]
+
+    if role:
+        top = fetch_all(
+            f"""
+            SELECT js.skill_id AS id, s.name AS name, COUNT(*) AS c
+            FROM jobs j
+            JOIN job_skills js ON js.job_id = j.id
+            JOIN skills s ON s.id = js.skill_id
+            {where}
+            GROUP BY js.skill_id, s.name
+            ORDER BY c DESC
+            LIMIT %s
+            """,
+            params + [pool],
+        )
+    else:
+        top = fetch_all(
+            """
+            SELECT js.skill_id AS id, s.name AS name, COUNT(*) AS c
+            FROM job_skills js
+            JOIN skills s ON s.id = js.skill_id
+            GROUP BY js.skill_id, s.name
+            ORDER BY c DESC
+            LIMIT %s
+            """,
+            [pool],
+        )
+
     if not total or len(top) < 2:
         return {"total_jobs": total, "pairs": []}
-    ids, names = [t["id"] for t in top], {t["id"]: t["name"] for t in top}
+
+    ids = [t["id"] for t in top]
+    names = {t["id"]: t["name"] for t in top}
     marks = ",".join(["%s"] * len(ids))
-    and_role = "AND j.role_category = %s" if role else ""
-    rows = fetch_all(
-        f"""
-        SELECT a.skill_id AS a, b.skill_id AS b, COUNT(*) AS c
-        FROM job_skills a
-        JOIN job_skills b ON b.job_id = a.job_id AND a.skill_id < b.skill_id
-        JOIN jobs j ON j.id = a.job_id
-        WHERE a.skill_id IN ({marks}) AND b.skill_id IN ({marks}) {and_role}
-        GROUP BY a.skill_id, b.skill_id
-        ORDER BY c DESC LIMIT %s
-        """,
-        ids + ids + params + [limit],
-    )
+
+    if role:
+        rows = fetch_all(
+            f"""
+            SELECT a.skill_id AS a, b.skill_id AS b, COUNT(*) AS c
+            FROM job_skills a
+            JOIN job_skills b
+                ON b.job_id = a.job_id AND a.skill_id < b.skill_id
+            JOIN jobs j ON j.id = a.job_id
+            WHERE a.skill_id IN ({marks})
+            AND b.skill_id IN ({marks})
+            AND j.role_category = %s
+            GROUP BY a.skill_id, b.skill_id
+            ORDER BY c DESC
+            LIMIT %s
+            """,
+            ids + ids + params + [limit],
+        )
+    else:
+        rows = fetch_all(
+            f"""
+            SELECT a.skill_id AS a, b.skill_id AS b, COUNT(*) AS c
+            FROM job_skills a
+            JOIN job_skills b
+                ON b.job_id = a.job_id AND a.skill_id < b.skill_id
+            WHERE a.skill_id IN ({marks})
+            AND b.skill_id IN ({marks})
+            GROUP BY a.skill_id, b.skill_id
+            ORDER BY c DESC
+            LIMIT %s
+            """,
+            ids + ids + [limit],
+        )
+
     return {
         "total_jobs": total,
         "pairs": [
-            {"skills": [names[r["a"]], names[r["b"]]], "job_count": r["c"], "percent": round(100 * r["c"] / total, 1)}
+            {
+                "skills": [names[r["a"]], names[r["b"]]],
+                "job_count": r["c"],
+                "percent": round(100 * r["c"] / total, 1),
+            }
             for r in rows
         ],
     }

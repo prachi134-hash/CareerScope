@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
-import { GITHUB } from "../components/Layout";
-import { Card, PageTitle, buttonClass } from "../components/ui";
+import { GITHUB } from "../lib/config";
+import { Card, PageTitle } from "../components/ui";
+import { buttonClass } from "../lib/styles";
 
 const steps = [
   ["1", "Explore the market", "See which skills, locations and roles employers ask for. Use the role filter to focus on one role.", "/", "Open the Dashboard →"],

@@ -1,4 +1,5 @@
-﻿import { useFetch } from "../hooks";
+import { useFetch } from "../hooks";
+import { buttonClass } from "../lib/styles";
 
 export function Card({ title, subtitle, right, className = "", children }) {
   return (
@@ -30,15 +31,6 @@ export function Chip({ tone = "base", className = "", children }) {
     </span>
   );
 }
-
-const variants = {
-  dark: "border-ink bg-ink text-white",
-  accent: "border-accent bg-accent text-white",
-  outline: "border-ink bg-white text-ink",
-};
-
-export const buttonClass = (variant = "dark") =>
-  `inline-block border px-[18px] py-2.5 text-center font-mono text-xs font-medium disabled:cursor-not-allowed disabled:opacity-50 ${variants[variant]}`;
 
 export function Button({ variant = "dark", className = "", ...props }) {
   return <button className={`${buttonClass(variant)} ${className}`} {...props} />;

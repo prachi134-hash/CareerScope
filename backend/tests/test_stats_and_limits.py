@@ -24,3 +24,19 @@ def test_visitor_key_hides_the_ip_and_is_stable():
     assert "203" not in key and len(key) == 64
     assert key == visitor_key("203.0.113.9")
     assert key != visitor_key("203.0.113.10")
+
+
+def test_metering_is_off_with_only_the_mock(monkeypatch):
+    from app.services.limits import ai_metering_enabled
+
+    monkeypatch.setenv("LLM_PROVIDERS", "mock")
+    assert not ai_metering_enabled()
+
+    monkeypatch.setenv("LLM_PROVIDERS", "gemini")
+    assert ai_metering_enabled()
+
+    monkeypatch.setenv("LLM_PROVIDERS", "mock,gemini")
+    assert ai_metering_enabled()
+
+    monkeypatch.delenv("LLM_PROVIDERS", raising=False)
+    assert ai_metering_enabled()

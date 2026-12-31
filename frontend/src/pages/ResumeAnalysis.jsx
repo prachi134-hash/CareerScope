@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { useSearchParams } from "react-router-dom";
 import { api } from "../api";
 import { BarList } from "../components/charts";
 import { Button, Card, Chip, ErrorNote } from "../components/ui";
 import { useFetch } from "../hooks";
 import { clean, fitLabel, fitTone, joinList } from "../lib/format";
+import { useAppState } from "../useAppState";
 
 // Shows [X] placeholders in the accent colour
 function Highlight({ text }) {
@@ -23,7 +24,7 @@ function AiSections({ coach }) {
   return (
     <>
       <div className="mb-6 flex flex-wrap items-center gap-3 border border-hair bg-white px-5 py-3.5">
-        <b className="text-accent">✦</b>
+        <b className="text-accent">âœ¦</b>
         <span>
           The sections below are written by AI. They are drafts, checked for format and for invented numbers.
           Only add skills and results you actually have.
@@ -59,7 +60,6 @@ function AiSections({ coach }) {
                 </div>
               </div>
             ))}
-            <p className="mt-2 text-xs text-muted">Replace the orange [X] with your real numbers.</p>
           </Card>
         )}
       </div>
@@ -105,7 +105,7 @@ function Results({ r }) {
     <>
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-display text-[25px]">Results for {title}</h2>
-        <Chip>SCORES AND CHECKS COMPUTED · ADVICE WRITTEN BY AI</Chip>
+        <Chip>SCORES AND CHECKS COMPUTED Â· ADVICE WRITTEN BY AI</Chip>
       </div>
 
       <div className={`mb-6 grid gap-6 ${isRole ? "lg:grid-cols-[1fr_1.25fr]" : ""}`}>
@@ -119,7 +119,7 @@ function Results({ r }) {
           </div>
           <p className="mb-2.5 mt-3.5 text-[#3b3a36]">{sentence}</p>
           <p className="font-mono text-xs text-muted">
-            Skill overlap {Math.round(r.breakdown.skill_overlap)} · Text similarity {Math.round(r.breakdown.text_similarity)}
+            Skill overlap {Math.round(r.breakdown.skill_overlap)} Â· Text similarity {Math.round(r.breakdown.text_similarity)}
           </p>
         </Card>
 
@@ -214,20 +214,23 @@ function Results({ r }) {
 export default function ResumeAnalysis() {
   const roles = useFetch("/api/market/roles");
   const [params] = useSearchParams();
-  const [mode, setMode] = useState("role");
-  const [role, setRole] = useState("");
-  const [jd, setJd] = useState("");
-  const [file, setFile] = useState(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
-  const [result, setResult] = useState(null);
+  const { resume } = useAppState();
+  const {
+    mode, setMode,
+    role, setRole,
+    jd, setJd,
+    file, setFile,
+    loading, setLoading,
+    error, setError,
+    result, setResult,
+  } = resume;
   const fileInput = useRef(null);
   const resultsTop = useRef(null);
   const autoRan = useRef(false);
 
   useEffect(() => {
     if (!role && roles.data?.roles.length) setRole(roles.data.roles[0].role);
-  }, [roles.data, role]);
+  }, [roles.data, role, setRole]);
 
   async function run({ sample = false } = {}) {
     setError("");
@@ -258,8 +261,13 @@ export default function ResumeAnalysis() {
     }
   }, [role]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const seenResult = useRef(result);
+
   useEffect(() => {
-    if (result) resultsTop.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (result && result !== seenResult.current) {
+      seenResult.current = result;
+      resultsTop.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
   }, [result]);
 
   const step = "font-mono text-[11px] uppercase tracking-wider text-muted";
@@ -276,7 +284,7 @@ export default function ResumeAnalysis() {
 
       <div className="mb-7 grid gap-6 border border-hair bg-white px-5 py-6 sm:px-7 lg:grid-cols-[1.2fr_1fr_auto] lg:items-start">
         <div>
-          <div className={step}>1 · Resume (PDF)</div>
+          <div className={step}>1 Â· Resume (PDF)</div>
           <button
             type="button" onClick={() => fileInput.current.click()}
             className="mt-2 flex w-full items-center justify-between gap-3 border border-dashed border-[#a6a29a] px-3.5 py-3 text-left"
@@ -285,11 +293,16 @@ export default function ResumeAnalysis() {
             <span className="shrink-0 text-xs text-muted">{file ? "Replace" : "Browse"}</span>
           </button>
           <input ref={fileInput} type="file" accept="application/pdf" className="hidden" onChange={(e) => setFile(e.target.files[0] || null)} />
-          <p className="mt-2 text-xs text-muted">Read in memory and never stored.</p>
+          <p className="mt-2 text-xs text-muted">
+  Your PDF is processed in memory, not permanently stored by CareerScope.
+  For AI coaching, up to 6,000 characters of resume text are sent to Google
+  Gemini after email addresses and phone numbers are redacted. Other personal
+  details may remain. Avoid uploading sensitive information.
+</p>
         </div>
 
         <div>
-          <div className={step}>2 · Compare with</div>
+          <div className={step}>2 Â· Compare with</div>
           <div className="mt-2 flex gap-2">
             <div className="flex border border-hair font-mono text-xs">
               {[["role", "Target role"], ["jd", "Job description"]].map(([key, text]) => (
@@ -318,9 +331,9 @@ export default function ResumeAnalysis() {
         </div>
 
         <div>
-          <div className={step}>3 · Run</div>
+          <div className={step}>3 Â· Run</div>
           <div className="mt-2 flex flex-wrap gap-2.5 lg:flex-col">
-            <Button variant="accent" disabled={loading} onClick={() => run()}>{loading ? "Analyzing…" : "Analyze"}</Button>
+            <Button variant="accent" disabled={loading} onClick={() => run()}>{loading ? "Analyzingâ€¦" : "Analyze"}</Button>
             <Button variant="outline" disabled={loading} onClick={() => run({ sample: true })}>Try sample resume</Button>
           </div>
         </div>

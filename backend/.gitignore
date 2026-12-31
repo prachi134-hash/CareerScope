@@ -1,0 +1,7 @@
+
+runtime_db_password.txt
+
+# Local backup files
+*.bak
+*.backup
+*.pre-tidb
