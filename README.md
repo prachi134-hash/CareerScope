@@ -9,10 +9,8 @@ CareerScope is a full-stack job market analytics and resume analysis platform th
   <a href="https://careerscope-e9x.pages.dev">
     <strong>🚀 Live Demo</strong>
   </a>
-  &nbsp; | &nbsp;
-  <a href="https://github.com/prachi134-hash/CareerScope">
-    <strong>Source Code</strong>
-  </a>
+  &nbsp; 
+  
 </p>
 
 ---
